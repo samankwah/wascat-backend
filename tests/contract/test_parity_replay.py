@@ -134,6 +134,9 @@ async def client(seeded_engine) -> AsyncIterator[httpx.AsyncClient]:  # type: ig
 #    numbers in the facet ("Altostratus · 04") so the filter can tell them
 #    apart. The kicker and the sequences facet still say "Sequence NN".
 #
+# 4. `sort` accepts "mixed". The message for an unknown sort lists the accepted
+#    values, so that one string was rewritten in images-err-sort-unknown.
+#
 # Anything not listed here is compared exactly.
 
 OPAQUE_FIELDS = {"nextCursor", "next"}
@@ -290,3 +293,38 @@ class TestRecordedResponses:
         # link the client is handed must be the one it asked for.
         response = await client.get("/api/v1/images?limit=1")
         assert response.json()["links"]["self"] == f"{RECORDED_ORIGIN}/api/v1/images?limit=1"
+
+
+class TestMixedSort:
+    """`sort=mixed` deals one frame from each collection in turn."""
+
+    async def test_the_first_frames_cover_every_collection(self, client: httpx.AsyncClient) -> None:
+        collections = (await client.get("/api/v1/collections")).json()["data"]
+        slugs = {collection["slug"] for collection in collections}
+
+        page = (await client.get(f"/api/v1/images?sort=mixed&limit={len(slugs)}")).json()
+
+        assert len(slugs) > 1
+        assert {record["collection"] for record in page["data"]} == slugs
+
+    async def test_paging_returns_every_match_once(self, client: httpx.AsyncClient) -> None:
+        url = "/api/v1/images?sort=mixed&segmented=true&limit=100"
+        ids: list[str] = []
+        cursor: str | None = None
+        while True:
+            suffix = f"&cursor={cursor}" if cursor else ""
+            body = (await client.get(url + suffix)).json()
+            ids += [record["id"] for record in body["data"]]
+            cursor = body["meta"]["nextCursor"]
+            if cursor is None:
+                break
+
+        assert len(ids) == body["meta"]["total"]
+        assert len(set(ids)) == len(ids)
+
+    async def test_one_collection_reads_newest_first(self, client: httpx.AsyncClient) -> None:
+        url = "/api/v1/images?collection=seq-001&limit=10&sort="
+        mixed = (await client.get(url + "mixed")).json()["data"]
+        newest = (await client.get(url + "newest")).json()["data"]
+
+        assert mixed == newest
