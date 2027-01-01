@@ -17,7 +17,7 @@
       "message": "One or more query parameters are invalid.",
       "details": {
         "sort": [
-          "Invalid enum value. Expected 'newest' | 'oldest', received 'random'"
+          "Invalid enum value. Expected 'newest' | 'oldest' | 'mixed', received 'random'"
         ]
       }
     }

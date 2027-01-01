@@ -155,7 +155,17 @@ def apply_ordering(stmt: Select[Any], query: ImageQuery) -> Select[Any]:
     The id tiebreak makes the ordering total, which keyset pagination needs:
     without it, two records sharing a sort_key could be skipped or repeated
     across a page boundary.
+
+    "mixed" deals the collections out like cards: every collection's newest
+    matching frame, then every collection's second newest, and so on. Ranking
+    happens after the filters, so a filtered listing is dealt just as evenly.
     """
+    if query.sort == "mixed":
+        turn = func.row_number().over(
+            partition_by=ImageRecord.collection_id,
+            order_by=(ImageRecord.sort_key.desc(), ImageRecord.id.desc()),
+        )
+        return stmt.order_by(turn, ImageRecord.sort_key.desc(), ImageRecord.id.desc())
     if query.sort == "oldest":
         return stmt.order_by(ImageRecord.sort_key.asc(), ImageRecord.id.asc())
     return stmt.order_by(ImageRecord.sort_key.desc(), ImageRecord.id.desc())

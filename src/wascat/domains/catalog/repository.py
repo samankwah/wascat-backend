@@ -87,7 +87,15 @@ async def list_images(
     )
     total = (await session.execute(count_stmt)).scalar_one()
 
-    if cursor.is_keyset and cursor.sort_key is not None and cursor.record_id is not None:
+    # A mixed listing is not ordered by (sort_key, id), so a keyset cannot say
+    # where it left off; it pages by offset.
+    mixed = query.sort == "mixed"
+    if (
+        not mixed
+        and cursor.is_keyset
+        and cursor.sort_key is not None
+        and cursor.record_id is not None
+    ):
         stmt = apply_cursor(stmt, query, cursor.sort_key, cursor.record_id)
     elif cursor.offset:
         # Legacy offset cursors, still honoured for bookmarks issued by the
@@ -110,8 +118,8 @@ async def list_images(
     if has_more and rows:
         last = rows[-1].record
         next_cursor = Cursor(
-            sort_key=last.sort_key,
-            record_id=last.id,
+            sort_key=None if mixed else last.sort_key,
+            record_id=None if mixed else last.id,
             offset=cursor.offset + len(rows),
         ).encode()
 

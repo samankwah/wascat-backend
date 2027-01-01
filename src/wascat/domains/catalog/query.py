@@ -32,13 +32,14 @@ from wascat.domains.catalog.models import SEQUENCE_ID_PATTERN
 ARTIFACT_TYPES: tuple[str, ...] = ("source", "mask")
 SEASONS: tuple[str, ...] = ("Harmattan", "Dry season", "Wet season", "Transition")
 TIMES_OF_DAY: tuple[str, ...] = ("Morning", "Midday", "Afternoon", "Evening")
-SORT_VALUES: tuple[str, ...] = ("newest", "oldest")
+SORT_VALUES: tuple[str, ...] = ("newest", "oldest", "mixed")
 SEGMENTED_VALUES: tuple[str, ...] = ("true", "false")
 
 DEFAULT_LIMIT = 24
 MAX_LIMIT = 100
 
-Sort = Literal["newest", "oldest"]
+#: "mixed" deals one frame from each collection in turn, newest first.
+Sort = Literal["newest", "oldest", "mixed"]
 
 
 @dataclass(frozen=True, slots=True)
